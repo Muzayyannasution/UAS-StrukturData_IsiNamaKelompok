@@ -631,9 +631,164 @@ void menuSearchingPaket() {
 
 
 
+// ---------- FITUR 5: GRAF & TRAVERSAL WISATA (BFS & DFS) - ANGGOTA 4 ----------
+void tampilkanMatriksGraf() {
+    cout << "\nRepresentasi Adjacency Matrix (jarak dalam km, '-' = tidak terhubung):\n";
+    cout << "     ";
+    for (int j = 0; j < JUMLAH_TITIK; j++) {
+        cout << padKiri("T" + to_string(j), 5);
+    }
+    cout << "\n    +" << string(JUMLAH_TITIK * 5, '-') << "\n";
+
+    for (int i = 0; i < JUMLAH_TITIK; i++) {
+        cout << padKiri("T" + to_string(i), 3) << " |";
+        for (int j = 0; j < JUMLAH_TITIK; j++) {
+            if (adjMatrix[i][j] == INF) {
+                cout << padKiri("-", 5);
+            } else {
+                cout << padKiri(to_string(adjMatrix[i][j]), 5);
+            }
+        }
+        cout << "\n";
+    }
+}
+
+void tampilkanRepresentasiGraf() {
+    cout << "\nRepresentasi Adjacency List (Titik 0 - 9):\n";
+    for (int i = 0; i < JUMLAH_TITIK; i++) {
+        cout << "  Titik " << i << " (" << padKanan(namaTitik[i], 38) << ") -> ";
+        for (size_t j = 0; j < adjList[i].size(); j++) {
+            cout << adjList[i][j].first << "(" << adjList[i][j].second << "km)";
+            if (j + 1 < adjList[i].size()) cout << ", ";
+        }
+        cout << "\n";
+    }
+    tampilkanMatriksGraf();
+}
+
+void jalankanBFS(int titikAwal) {
+    vector<bool> visited(JUMLAH_TITIK, false);
+    vector<int> level(JUMLAH_TITIK, -1);
+    vector<int> parent(JUMLAH_TITIK, -1);
+    vector<int> urutan;
+    queue<int> q;
+
+    visited[titikAwal] = true;
+    level[titikAwal] = 0;
+    q.push(titikAwal);
+
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        urutan.push_back(u);
+
+        for (size_t i = 0; i < adjList[u].size(); i++) {
+            int v = adjList[u][i].first;
+            if (!visited[v]) {
+                visited[v] = true;
+                level[v] = level[u] + 1;
+                parent[v] = u;
+                q.push(v);
+            }
+        }
+    }
+
+    cout << "\n[BFS - Breadth-First Search: Rekomendasi Lokasi Terdekat per Tahap]\n";
+    cout << "Urutan kunjungan : ";
+    for (size_t i = 0; i < urutan.size(); i++) {
+        cout << "Titik " << urutan[i];
+        if (i + 1 < urutan.size()) cout << " -> ";
+    }
+    cout << "\n\nRincian kunjungan per tahap (mulai dari " << namaTitik[titikAwal] << "):\n";
+    cout << "+-------+-------+----------------------------------------+--------------------------+\n";
+    cout << "| " << padKanan("Tahap", 5)
+         << " | " << padKanan("Titik", 5)
+         << " | " << padKanan("Nama Lokasi Wisata", 38)
+         << " | " << padKanan("Akses Dari (Jarak)", 24) << " |\n";
+    cout << "+-------+-------+----------------------------------------+--------------------------+\n";
+
+    for (size_t i = 0; i < urutan.size(); i++) {
+        int u = urutan[i];
+        string akses = (parent[u] == -1)
+            ? "Titik Awal"
+            : "Titik " + to_string(parent[u]) + " (" + to_string(adjMatrix[parent[u]][u]) + " km)";
+
+        cout << "| " << padKanan(to_string(level[u]), 5)
+             << " | " << padKanan(to_string(u), 5)
+             << " | " << padKanan(namaTitik[u], 38)
+             << " | " << padKanan(akses, 24) << " |\n";
+    }
+    cout << "+-------+-------+----------------------------------------+--------------------------+\n";
+}
+
+void dfsRekursif(int u, vector<bool>& visited, vector<int>& urutan, vector<int>& parent) {
+    visited[u] = true;
+    urutan.push_back(u);
+
+    for (size_t i = 0; i < adjList[u].size(); i++) {
+        int v = adjList[u][i].first;
+        if (!visited[v]) {
+            parent[v] = u;
+            dfsRekursif(v, visited, urutan, parent);
+        }
+    }
+}
+
+void jalankanDFS(int titikAwal) {
+    vector<bool> visited(JUMLAH_TITIK, false);
+    vector<int> parent(JUMLAH_TITIK, -1);
+    vector<int> urutan;
+
+    dfsRekursif(titikAwal, visited, urutan, parent);
+
+    cout << "\n[DFS - Depth-First Search: Simulasi Eksplorasi Rute Mendalam]\n";
+    cout << "Urutan kunjungan : ";
+    for (size_t i = 0; i < urutan.size(); i++) {
+        cout << "Titik " << urutan[i];
+        if (i + 1 < urutan.size()) cout << " -> ";
+    }
+    cout << "\n\nRincian langkah eksplorasi (mulai dari " << namaTitik[titikAwal] << "):\n";
+    cout << "+---------+-------+----------------------------------------+--------------------------+\n";
+    cout << "| " << padKanan("Langkah", 7)
+         << " | " << padKanan("Titik", 5)
+         << " | " << padKanan("Nama Lokasi Wisata", 38)
+         << " | " << padKanan("Akses Dari (Jarak)", 24) << " |\n";
+    cout << "+---------+-------+----------------------------------------+--------------------------+\n";
+
+    for (size_t i = 0; i < urutan.size(); i++) {
+        int u = urutan[i];
+        string akses = (parent[u] == -1)
+            ? "Titik Awal"
+            : "Titik " + to_string(parent[u]) + " (" + to_string(adjMatrix[parent[u]][u]) + " km)";
+
+        cout << "| " << padKanan(to_string(i + 1), 7)
+             << " | " << padKanan(to_string(u), 5)
+             << " | " << padKanan(namaTitik[u], 38)
+             << " | " << padKanan(akses, 24) << " |\n";
+    }
+    cout << "+---------+-------+----------------------------------------+--------------------------+\n";
+}
+
 void menuTraversalWisata() {
     cetakHeader("FITUR 5: SIMULASI URUTAN KUNJUNGAN WISATA (BFS & DFS)");
-    cout << "[TODO - Anggota 4] Implementasikan traversal BFS & DFS mulai dari Titik 0.\n";
+    cout << "Titik keberangkatan: " << namaTitik[0] << "\n\n";
+    cout << "1. Simulasi BFS (Rekomendasi lokasi terdekat per tahap)\n";
+    cout << "2. Simulasi DFS (Eksplorasi rute mendalam)\n";
+    cout << "3. Tampilkan perbandingan BFS & DFS sekaligus\n";
+    cout << "4. Lihat representasi graf (Adjacency List & Adjacency Matrix)\n";
+
+    int pilihan = inputInt("Pilih simulasi (1-4): ", 1, 4);
+
+    if (pilihan == 1) {
+        jalankanBFS(0);
+    } else if (pilihan == 2) {
+        jalankanDFS(0);
+    } else if (pilihan == 3) {
+        jalankanBFS(0);
+        jalankanDFS(0);
+    } else {
+        tampilkanRepresentasiGraf();
+    }
 }
 
 void menuShortestPath() {
