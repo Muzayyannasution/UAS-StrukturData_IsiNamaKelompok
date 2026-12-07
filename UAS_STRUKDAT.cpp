@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <stack>
 #include <queue>
-
+#include <cctype>
 using namespace std;
 
 // 1. KONSTANTA & STRUKTUR DATA GLOBAL
@@ -214,11 +214,83 @@ void tampilkanPetaJalur() {
     }
 }
 
-// 5. PLACEHOLDER MODUL ANGGOTA 2 - 5 (SIAP DIISI MASING-MASING ANGGOTA)
+// Mengubah teks menjadi huruf kecil
+string keHurufKecil(string teks) {
+    transform(teks.begin(), teks.end(), teks.begin(),
+        [](unsigned char c) {
+            return static_cast<char>(tolower(c));
+        });
+    return teks;
+}
 
+// Menentukan urutan kategori
+int urutanKategori(const string& kategori) {
+    if (kategori == "Alam") return 1;
+    if (kategori == "Kuliner") return 2;
+    if (kategori == "Sejarah") return 3;
+    if (kategori == "Hiburan") return 4;
+    return 5;
+}
+
+// 5. PLACEHOLDER MODUL ANGGOTA 2 - 5 (SIAP DIISI MASING-MASING ANGGOTA)
 void menuSortingPaket() {
-    cetakHeader("FITUR 1: URUTKAN PAKET WISATA (SORTING)");
-    cout << "[TODO - Anggota 2] Implementasikan pengurutan kategori & harga.\n";
+    cetakHeader("FITUR 1: SORTING PAKET WISATA");
+
+    cout << "1. Urutkan berdasarkan kategori\n";
+    cout << "2. Harga termurah ke termahal\n";
+    cout << "3. Harga termahal ke termurah\n";
+
+    int pilihan = inputInt("Pilih metode sorting (1-3): ", 1, 3);
+
+    // Menggunakan salinan agar data utama tidak berubah
+    vector<PaketWisata> hasil = daftarPaket;
+
+    if (pilihan == 1) {
+
+        // Sorting berdasarkan kategori
+        // Urutan: Alam, Kuliner, Sejarah, Hiburan
+        stable_sort(hasil.begin(), hasil.end(),
+            [](const PaketWisata& a, const PaketWisata& b) {
+
+                if (urutanKategori(a.kategori) != urutanKategori(b.kategori))
+                    return urutanKategori(a.kategori) < urutanKategori(b.kategori);
+
+                if (a.harga != b.harga)
+                    return a.harga < b.harga;
+
+                return a.nama < b.nama;
+            });
+
+        cout << "\nHasil sorting berdasarkan kategori:\n";
+
+    } else if (pilihan == 2) {
+
+        // Sorting harga ascending
+        stable_sort(hasil.begin(), hasil.end(),
+            [](const PaketWisata& a, const PaketWisata& b) {
+                if (a.harga != b.harga)
+                    return a.harga < b.harga;
+
+                return a.nama < b.nama;
+            });
+
+        cout << "\nHasil sorting harga termurah ke termahal:\n";
+
+    } else {
+
+        // Sorting harga descending
+        stable_sort(hasil.begin(), hasil.end(),
+            [](const PaketWisata& a, const PaketWisata& b) {
+                if (a.harga != b.harga)
+                    return a.harga > b.harga;
+
+                return a.nama < b.nama;
+            });
+
+        cout << "\nHasil sorting harga termahal ke termurah:\n";
+    }
+
+    tampilkanTabelPaket(hasil);
 }
 
 void menuCariPaketHash() {
@@ -228,8 +300,70 @@ void menuCariPaketHash() {
 }
 
 void menuSearchingPaket() {
-    cetakHeader("FITUR 3: CARI PAKET BY NAMA / KISARAN HARGA (SEARCHING)");
-    cout << "[TODO - Anggota 2] Implementasikan Linear Search / Binary Search.\n";
+    cetakHeader("FITUR 3: SEARCHING PAKET WISATA");
+
+    cout << "1. Cari berdasarkan nama destinasi\n";
+    cout << "2. Cari berdasarkan kisaran harga\n";
+
+    int pilihan = inputInt("Pilih metode searching (1-2): ", 1, 2);
+
+    vector<PaketWisata> hasil;
+
+    if (pilihan == 1) {
+
+        // LINEAR SEARCH BERDASARKAN NAMA
+        string kataKunci;
+
+        cout << "\nMasukkan nama atau kata kunci destinasi: ";
+        getline(cin, kataKunci);
+
+        if (kataKunci.empty()) {
+            cout << "[!] Kata kunci tidak boleh kosong.\n";
+            return;
+        }
+
+        string kunci = keHurufKecil(kataKunci);
+
+        // Memeriksa setiap data paket satu per satu
+        for (const PaketWisata& paket : daftarPaket) {
+
+            if (keHurufKecil(paket.nama).find(kunci) != string::npos) {
+                hasil.push_back(paket);
+            }
+        }
+
+        cout << "\nHasil pencarian nama destinasi:\n";
+
+    } else {
+
+        // LINEAR SEARCH BERDASARKAN RENTANG HARGA
+        int hargaMinimum = inputInt(
+            "Masukkan harga minimum (Rp): ", 0, 1000000000
+        );
+
+        int hargaMaksimum = inputInt(
+            "Masukkan harga maksimum (Rp): ",
+            hargaMinimum, 1000000000
+        );
+
+        // Memeriksa harga setiap paket
+        for (const PaketWisata& paket : daftarPaket) {
+
+            if (paket.harga >= hargaMinimum &&
+                paket.harga <= hargaMaksimum) {
+
+                hasil.push_back(paket);
+            }
+        }
+
+        cout << "\nHasil pencarian berdasarkan kisaran harga:\n";
+    }
+
+    if (hasil.empty()) {
+        cout << "\n[!] Paket wisata tidak ditemukan.\n";
+    } else {
+        tampilkanTabelPaket(hasil);
+    }
 }
 
 void menuManajemenBooking() {
