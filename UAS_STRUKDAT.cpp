@@ -293,15 +293,278 @@ void menuSortingPaket() {
     tampilkanTabelPaket(hasil);
 }
 
+// ---------- FITUR 2: HASH TABLE PAKET (Separate Chaining) ----------
+const int UKURAN_HASH_PAKET = 23;
+vector<PaketWisata> tabelHashPaket[UKURAN_HASH_PAKET];
+bool hashPaketSiap = false;
+
+int hashIdPaket(int id) {
+    return id % UKURAN_HASH_PAKET;
+}
+
+// Membangun hash table dari master data (hanya sekali)
+void bangunHashPaket() {
+    if (hashPaketSiap) return;
+    for (int i = 0; i < UKURAN_HASH_PAKET; i++) tabelHashPaket[i].clear();
+    for (size_t i = 0; i < daftarPaket.size(); i++) {
+        tabelHashPaket[hashIdPaket(daftarPaket[i].id)].push_back(daftarPaket[i]);
+    }
+    hashPaketSiap = true;
+}
+
+// Mencari paket berdasarkan ID, mengembalikan pointer (nullptr jika tidak ada)
+const PaketWisata* cariPaketHash(int id, int& langkah) {
+    langkah = 0;
+    int idx = hashIdPaket(id);
+    for (size_t i = 0; i < tabelHashPaket[idx].size(); i++) {
+        langkah++;
+        if (tabelHashPaket[idx][i].id == id) return &tabelHashPaket[idx][i];
+    }
+    return nullptr;
+}
+
 void menuCariPaketHash() {
     cetakHeader("FITUR 2: CARI DETAIL PAKET BY ID (HASH TABLE)");
+    bangunHashPaket();
+
     int idCari = inputInt("Masukkan ID Paket Wisata (201 - 220): ", 201, 220);
-    cout << "[TODO - Anggota 3] Cari ID " << idCari << " menggunakan Hash Table.\n";
+
+    int langkah = 0;
+    const PaketWisata* hasil = cariPaketHash(idCari, langkah);
+
+    cout << "\nFungsi hash : ID % " << UKURAN_HASH_PAKET << " = " << hashIdPaket(idCari)
+         << "  (bucket ke-" << hashIdPaket(idCari) << ")\n";
+    cout << "Jumlah pengecekan dalam bucket: " << langkah << "\n";
+
+    if (hasil == nullptr) {
+        cout << "\n[!] Paket dengan ID " << idCari << " tidak ditemukan.\n";
+        return;
+    }
+
+    cout << "\nPaket ditemukan:\n";
+    vector<PaketWisata> satu;
+    satu.push_back(*hasil);
+    tampilkanTabelPaket(satu);
 }
+
+// ---------- FITUR 4: KERANJANG (vector) & RIWAYAT BOOKING (Hash Table) ----------
+const int UKURAN_HASH_BOOKING = 31;
+Booking tabelBooking[UKURAN_HASH_BOOKING];   // Open addressing (linear probing)
+int jumlahBooking = 0;
+int counterBooking = 0;
+
+int hashIdBooking(const string& id) {
+    unsigned long h = 0;
+    for (size_t i = 0; i < id.length(); i++) {
+        h = h * 31 + (unsigned char)id[i];
+    }
+    return (int)(h % UKURAN_HASH_BOOKING);
+}
+
+// Menyimpan booking ke hash table, return false jika tabel penuh
+bool simpanBooking(const Booking& b) {
+    if (jumlahBooking >= UKURAN_HASH_BOOKING) return false;
+    int idx = hashIdBooking(b.idBooking);
+    while (tabelBooking[idx].terisi) {
+        idx = (idx + 1) % UKURAN_HASH_BOOKING;   // linear probing
+    }
+    tabelBooking[idx] = b;
+    tabelBooking[idx].terisi = true;
+    jumlahBooking++;
+    return true;
+}
+
+// Mencari booking berdasarkan ID Booking
+Booking* cariBooking(const string& id) {
+    int idx = hashIdBooking(id);
+    for (int i = 0; i < UKURAN_HASH_BOOKING; i++) {
+        if (!tabelBooking[idx].terisi) return nullptr;
+        if (tabelBooking[idx].idBooking == id) return &tabelBooking[idx];
+        idx = (idx + 1) % UKURAN_HASH_BOOKING;
+    }
+    return nullptr;
+}
+
+string buatIdBooking() {
+    counterBooking++;
+    string nomor = to_string(counterBooking);
+    while (nomor.length() < 3) nomor = "0" + nomor;
+    return "BK" + nomor;
+}
+
+int hitungTotalKeranjang() {
+    int total = 0;
+    for (size_t i = 0; i < keranjangItinerary.size(); i++) {
+        total += keranjangItinerary[i].harga;
+    }
+    return total;
+}
+
+void tampilkanKeranjang() {
+    cout << "\nIsi Keranjang Itinerary:\n";
+    if (keranjangItinerary.empty()) {
+        cout << "[!] Keranjang masih kosong.\n";
+        return;
+    }
+    tampilkanTabelPaket(keranjangItinerary);
+    cout << "Jumlah paket : " << keranjangItinerary.size() << "\n";
+    cout << "Total harga  : " << formatRupiah(hitungTotalKeranjang()) << "\n";
+}
+
+void tampilkanDetailBooking(const Booking& b) {
+    cout << "\n--------------------------------------------\n";
+    cout << "ID Booking   : " << b.idBooking << "\n";
+    cout << "Nama Pemesan : " << b.namaPemesan << "\n";
+    cout << "Paket dipesan:\n";
+    tampilkanTabelPaket(b.daftarPaket);
+    cout << "Total Harga  : " << formatRupiah(b.totalHarga) << "\n";
+    cout << "--------------------------------------------\n";
+}
+
+void tambahKeKeranjang() {
+    bangunHashPaket();
+    int id = inputInt("Masukkan ID Paket yang ingin ditambahkan (201 - 220): ", 201, 220);
+
+    int langkah = 0;
+    const PaketWisata* paket = cariPaketHash(id, langkah);
+    if (paket == nullptr) {
+        cout << "[!] Paket tidak ditemukan.\n";
+        return;
+    }
+
+    for (size_t i = 0; i < keranjangItinerary.size(); i++) {
+        if (keranjangItinerary[i].id == id) {
+            cout << "[!] Paket \"" << paket->nama << "\" sudah ada di keranjang.\n";
+            return;
+        }
+    }
+
+    keranjangItinerary.push_back(*paket);
+    cout << "[OK] Paket \"" << paket->nama << "\" berhasil ditambahkan ke keranjang.\n";
+}
+
+void hapusDariKeranjang() {
+    if (keranjangItinerary.empty()) {
+        cout << "[!] Keranjang masih kosong.\n";
+        return;
+    }
+    tampilkanKeranjang();
+    int id = inputInt("Masukkan ID Paket yang ingin dihapus (201 - 220): ", 201, 220);
+
+    for (size_t i = 0; i < keranjangItinerary.size(); i++) {
+        if (keranjangItinerary[i].id == id) {
+            cout << "[OK] Paket \"" << keranjangItinerary[i].nama << "\" dihapus dari keranjang.\n";
+            keranjangItinerary.erase(keranjangItinerary.begin() + i);
+            return;
+        }
+    }
+    cout << "[!] Paket dengan ID " << id << " tidak ada di keranjang.\n";
+}
+
+void checkoutKeranjang() {
+    if (keranjangItinerary.empty()) {
+        cout << "[!] Keranjang kosong. Tambahkan paket terlebih dahulu.\n";
+        return;
+    }
+    if (jumlahBooking >= UKURAN_HASH_BOOKING) {
+        cout << "[!] Riwayat booking penuh (maksimum " << UKURAN_HASH_BOOKING << " booking).\n";
+        return;
+    }
+
+    tampilkanKeranjang();
+
+    string nama;
+    cout << "\nMasukkan nama pemesan: ";
+    getline(cin, nama);
+    if (nama.empty()) {
+        cout << "[!] Nama pemesan tidak boleh kosong. Checkout dibatalkan.\n";
+        return;
+    }
+
+    cout << "1. Konfirmasi pemesanan\n2. Batalkan\n";
+    int konfirmasi = inputInt("Pilih (1-2): ", 1, 2);
+    if (konfirmasi == 2) {
+        cout << "[!] Checkout dibatalkan.\n";
+        return;
+    }
+
+    Booking b;
+    b.idBooking = buatIdBooking();
+    b.namaPemesan = nama;
+    b.daftarPaket = keranjangItinerary;
+    b.totalHarga = hitungTotalKeranjang();
+
+    simpanBooking(b);
+    keranjangItinerary.clear();
+
+    cout << "\n[OK] Pemesanan berhasil! Simpan ID Booking Anda.";
+    tampilkanDetailBooking(b);
+}
+
+void cariRiwayatBooking() {
+    if (jumlahBooking == 0) {
+        cout << "[!] Belum ada riwayat booking.\n";
+        return;
+    }
+    string id;
+    cout << "Masukkan ID Booking (contoh: BK001): ";
+    getline(cin, id);
+    for (size_t i = 0; i < id.length(); i++) id[i] = (char)toupper((unsigned char)id[i]);
+
+    Booking* hasil = cariBooking(id);
+    if (hasil == nullptr) {
+        cout << "[!] Booking dengan ID \"" << id << "\" tidak ditemukan.\n";
+    } else {
+        cout << "\n[OK] Booking ditemukan (slot hash ke-" << hashIdBooking(id) << ").";
+        tampilkanDetailBooking(*hasil);
+    }
+}
+
+void tampilkanSemuaRiwayat() {
+    if (jumlahBooking == 0) {
+        cout << "[!] Belum ada riwayat booking.\n";
+        return;
+    }
+    cout << "\nDaftar Seluruh Riwayat Booking (" << jumlahBooking << " booking):\n";
+    for (int i = 0; i < UKURAN_HASH_BOOKING; i++) {
+        if (tabelBooking[i].terisi) {
+            cout << "  [slot " << i << "] " << tabelBooking[i].idBooking
+                 << " | " << padKanan(tabelBooking[i].namaPemesan, 20)
+                 << " | " << tabelBooking[i].daftarPaket.size() << " paket"
+                 << " | " << formatRupiah(tabelBooking[i].totalHarga) << "\n";
+        }
+    }
+}
+
+void menuManajemenBooking() {
+    cetakHeader("FITUR 4: KERANJANG ITINERARY & RIWAYAT BOOKING");
+    bangunHashPaket();
+
+    int pilihan;
+    do {
+        cout << "\n  1. Lihat Keranjang\n";
+        cout << "  2. Tambah Paket ke Keranjang\n";
+        cout << "  3. Hapus Paket dari Keranjang\n";
+        cout << "  4. Checkout / Konfirmasi Pemesanan\n";
+        cout << "  5. Cari Riwayat Booking by ID Booking (Hash)\n";
+        cout << "  6. Lihat Semua Riwayat Booking\n";
+        cout << "  0. Kembali ke Menu Utama\n";
+        pilihan = inputInt("Pilih (0-6): ", 0, 6);
+
+        switch (pilihan) {
+            case 1: tampilkanKeranjang(); break;
+            case 2: tambahKeKeranjang(); break;
+            case 3: hapusDariKeranjang(); break;
+            case 4: checkoutKeranjang(); break;
+            case 5: cariRiwayatBooking(); break;
+            case 6: tampilkanSemuaRiwayat(); break;
+            case 0: break;
+        }
+    } while (pilihan != 0);
+}                                                                      
 
 void menuSearchingPaket() {
     cetakHeader("FITUR 3: SEARCHING PAKET WISATA");
-
     cout << "1. Cari berdasarkan nama destinasi\n";
     cout << "2. Cari berdasarkan kisaran harga\n";
 
@@ -366,10 +629,7 @@ void menuSearchingPaket() {
     }
 }
 
-void menuManajemenBooking() {
-    cetakHeader("FITUR 4: KERANJANG ITINERARY & RIWAYAT BOOKING");
-    cout << "[TODO - Anggota 3] Implementasikan keranjang & riwayat booking.\n";
-}
+
 
 void menuTraversalWisata() {
     cetakHeader("FITUR 5: SIMULASI URUTAN KUNJUNGAN WISATA (BFS & DFS)");
