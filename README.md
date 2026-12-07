@@ -1,9 +1,9 @@
 ﻿# UAS_StrukturData_IsiNamaKelompok
 
-#KELOMPOK
+# KELOMPOK
 IsiNamaKelompok
 
-#ANGGOTA DAN NIM :
+# ANGGOTA DAN NIM :
 - Fazaalu Thariq Amri 251401087
 - Muzayyan Hafizh Nasution 251401096
 - Ahmad Zaqi Alexandre Arrauf 251401099
