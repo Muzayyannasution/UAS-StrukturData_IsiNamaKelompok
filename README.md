@@ -1,7 +1,6 @@
 ﻿# UAS_StrukturData_IsiNamaKelompok
 
-# KELOMPOK
-IsiNamaKelompok
+# KELOMPOK IsiNamaKelompok
 
 # ANGGOTA DAN NIM :
 - Fazaalu Thariq Amri 251401087
