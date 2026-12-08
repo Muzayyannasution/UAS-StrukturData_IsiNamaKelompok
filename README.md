@@ -21,3 +21,5 @@ Aplikasi ini mengintegrasikan tujuh fitur inti yang menerapkan berbagai konsep s
 5. **Simulasi Rekomendasi Urutan Kunjungan (Graph Traversal: BFS & DFS):** Menampilkan urutan penelusuran seluruh titik wisata mulai dari Bandara/Terminal Pusat (Titik 0) berdasarkan lokasi terdekat per tahap (Breadth-First Search) maupun eksplorasi jalur mendalam (Depth-First Search).
 6. **Perhitungan Rute Terpendek & Biaya Transportasi (Shortest Path):** Menghitung jarak lintasan terpendek dari Titik 0 menuju destinasi tujuan sekaligus mengestimasi tarif perjalanan berdasarkan jarak tempuh sebesar Rp 3.500/km.
 7. **Perencanaan Jalur Shuttle Bus Wisata (Minimum Spanning Tree):** Menentukan rute bus keliling dengan total jarak seminimal mungkin yang menghubungkan seluruh titik wisata dari Titik 0 hingga Titik 9.
+
+Link Yt Presentasi : https://youtu.be/oU_eNycXDw8
