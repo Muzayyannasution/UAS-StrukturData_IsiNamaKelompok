@@ -2,7 +2,6 @@
 #include <vector>
 #include <string>
 #include <algorithm>
-#include <stack>
 #include <queue>
 #include <cctype>
 using namespace std;
@@ -558,10 +557,9 @@ void menuManajemenBooking() {
             case 4: checkoutKeranjang(); break;
             case 5: cariRiwayatBooking(); break;
             case 6: tampilkanSemuaRiwayat(); break;
-            case 0: break;
         }
     } while (pilihan != 0);
-}                                                                      
+}
 
 void menuSearchingPaket() {
     cetakHeader("FITUR 3: SEARCHING PAKET WISATA");
@@ -791,15 +789,235 @@ void menuTraversalWisata() {
     }
 }
 
+// ---------- FITUR 6: SHORTEST PATH (DIJKSTRA) - ANGGOTA 5 ----------
+// Dijkstra dengan priority_queue (min-heap) pada Adjacency List.
+// Kompleksitas: O((V + E) log V). Cocok karena semua bobot jarak bernilai positif.
+void jalankanDijkstra(int sumber, vector<int>& jarak, vector<int>& parent) {
+    jarak.assign(JUMLAH_TITIK, INF);
+    parent.assign(JUMLAH_TITIK, -1);
+
+    // pasangan {jarak_sementara, titik}; greater<> agar jarak terkecil keluar lebih dulu
+    priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> pq;
+
+    jarak[sumber] = 0;
+    pq.push({0, sumber});
+
+    while (!pq.empty()) {
+        int d = pq.top().first;
+        int u = pq.top().second;
+        pq.pop();
+
+        if (d > jarak[u]) continue;   // data usang (sudah ada jarak lebih pendek)
+
+        for (size_t i = 0; i < adjList[u].size(); i++) {
+            int v = adjList[u][i].first;
+            int w = adjList[u][i].second;
+            if (jarak[u] + w < jarak[v]) {      // relaksasi sisi (u, v)
+                jarak[v] = jarak[u] + w;
+                parent[v] = u;
+                pq.push({jarak[v], v});
+            }
+        }
+    }
+}
+
+// Menyusun rute dari titik 0 sampai tujuan dengan menelusuri parent secara mundur
+vector<int> susunRute(int tujuan, const vector<int>& parent) {
+    vector<int> rute;
+    for (int v = tujuan; v != -1; v = parent[v]) rute.push_back(v);
+    reverse(rute.begin(), rute.end());
+    return rute;
+}
+
+void tampilkanRuteTerpendek(int tujuan, const vector<int>& jarak, const vector<int>& parent) {
+    vector<int> rute = susunRute(tujuan, parent);
+
+    cout << "\nRute terpendek dari " << namaTitik[0] << "\nmenuju " << namaTitik[tujuan] << ":\n\n";
+    cout << "Jalur  : ";
+    for (size_t i = 0; i < rute.size(); i++) {
+        cout << "Titik " << rute[i];
+        if (i + 1 < rute.size()) cout << " -> ";
+    }
+    cout << "\n\n";
+
+    cout << "+--------+--------+--------+-----------+\n";
+    cout << "| " << padKanan("Dari", 6) << " | " << padKanan("Ke", 6)
+         << " | " << padKanan("Jarak", 6) << " | " << padKanan("Kumulatif", 9) << " |\n";
+    cout << "+--------+--------+--------+-----------+\n";
+    int kumulatif = 0;
+    for (size_t i = 0; i + 1 < rute.size(); i++) {
+        int seg = adjMatrix[rute[i]][rute[i + 1]];
+        kumulatif += seg;
+        cout << "| " << padKanan("T" + to_string(rute[i]), 6)
+             << " | " << padKanan("T" + to_string(rute[i + 1]), 6)
+             << " | " << padKanan(to_string(seg) + " km", 6)
+             << " | " << padKanan(to_string(kumulatif) + " km", 9) << " |\n";
+    }
+    cout << "+--------+--------+--------+-----------+\n";
+
+    cout << "Total jarak              : " << jarak[tujuan] << " km\n";
+    cout << "Tarif transportasi       : " << formatRupiah(TARIF_PER_KM) << " / km\n";
+    cout << "Estimasi biaya transport : " << jarak[tujuan] << " km x " << formatRupiah(TARIF_PER_KM)
+         << " = " << formatRupiah(jarak[tujuan] * TARIF_PER_KM) << "\n";
+}
+
+void tampilkanSemuaRuteTerpendek(const vector<int>& jarak, const vector<int>& parent) {
+    cout << "\nRingkasan rute terpendek dari Titik 0 ke seluruh titik wisata:\n";
+    cout << "+--------+--------+--------------------+-----------------+\n";
+    cout << "| " << padKanan("Tujuan", 6) << " | " << padKanan("Jarak", 6)
+         << " | " << padKanan("Biaya Transportasi", 18) << " | " << padKanan("Jalur", 15) << " |\n";
+    cout << "+--------+--------+--------------------+-----------------+\n";
+    for (int t = 1; t < JUMLAH_TITIK; t++) {
+        vector<int> rute = susunRute(t, parent);
+        string jalur;
+        for (size_t i = 0; i < rute.size(); i++) {
+            jalur += to_string(rute[i]);
+            if (i + 1 < rute.size()) jalur += "-";
+        }
+        cout << "| " << padKanan("T" + to_string(t), 6)
+             << " | " << padKanan(to_string(jarak[t]) + " km", 6)
+             << " | " << padKiri(formatRupiah(jarak[t] * TARIF_PER_KM), 18)
+             << " | " << padKanan(jalur, 15) << " |\n";
+    }
+    cout << "+--------+--------+--------------------+-----------------+\n";
+}
+
 void menuShortestPath() {
     cetakHeader("FITUR 6: RUTE TERPENDEK & BIAYA TRANSPORTASI (SHORTEST PATH)");
-    int tujuan = inputInt("Masukkan Titik Wisata Tujuan (1 - 9): ", 1, 9);
-    cout << "[TODO - Anggota 5] Hitung rute terpendek dari Titik 0 ke Titik " << tujuan << ".\n";
+    cout << "Algoritma: Dijkstra (titik asal: " << namaTitik[0] << ")\n\n";
+    cout << "1. Hitung rute terpendek ke satu titik wisata tujuan\n";
+    cout << "2. Tampilkan ringkasan rute terpendek ke semua titik wisata\n";
+    int pilihan = inputInt("Pilih (1-2): ", 1, 2);
+
+    vector<int> jarak, parent;
+    jalankanDijkstra(0, jarak, parent);
+
+    if (pilihan == 1) {
+        cout << "\nDaftar titik wisata:\n";
+        for (int i = 1; i < JUMLAH_TITIK; i++) cout << "  " << namaTitik[i] << "\n";
+        int tujuan = inputInt("\nMasukkan Titik Wisata Tujuan (1 - 9): ", 1, 9);
+        tampilkanRuteTerpendek(tujuan, jarak, parent);
+    } else {
+        tampilkanSemuaRuteTerpendek(jarak, parent);
+    }
+}
+
+// ---------- FITUR 7: MINIMUM SPANNING TREE (KRUSKAL & PRIM) - ANGGOTA 5 ----------
+
+// Disjoint Set Union (Union-Find) untuk mendeteksi siklus pada Kruskal
+int dsuParent[JUMLAH_TITIK];
+
+int dsuCari(int x) {
+    if (dsuParent[x] != x) dsuParent[x] = dsuCari(dsuParent[x]);   // path compression
+    return dsuParent[x];
+}
+
+bool dsuGabung(int a, int b) {
+    int ra = dsuCari(a), rb = dsuCari(b);
+    if (ra == rb) return false;     // satu komponen -> akan membentuk siklus
+    dsuParent[rb] = ra;
+    return true;
+}
+
+void tampilkanHasilMST(const string& judul, const vector<Edge>& mst) {
+    int total = 0;
+    cout << "\n[" << judul << "]\n";
+    cout << "+------+---------------------+----------+------------+\n";
+    cout << "| " << padKanan("No", 4) << " | " << padKanan("Jalur Shuttle", 19)
+         << " | " << padKanan("Jarak", 8) << " | " << padKanan("Total", 10) << " |\n";
+    cout << "+------+---------------------+----------+------------+\n";
+    for (size_t i = 0; i < mst.size(); i++) {
+        total += mst[i].weight;
+        cout << "| " << padKanan(to_string(i + 1), 4)
+             << " | " << padKanan("Titik " + to_string(mst[i].src) + " <-> Titik " + to_string(mst[i].dest), 19)
+             << " | " << padKanan(to_string(mst[i].weight) + " km", 8)
+             << " | " << padKanan(to_string(total) + " km", 10) << " |\n";
+    }
+    cout << "+------+---------------------+----------+------------+\n";
+    cout << "Jumlah jalur terpilih : " << mst.size() << " dari " << daftarEdge.size()
+         << " jalur (V - 1 = " << JUMLAH_TITIK - 1 << ")\n";
+    cout << "Total jarak minimum   : " << total << " km\n";
+}
+
+// Kruskal: urutkan semua sisi berdasarkan bobot, ambil sisi terkecil yang tidak membentuk siklus.
+// Kompleksitas: O(E log E)
+vector<Edge> jalankanKruskal() {
+    vector<Edge> sisi = daftarEdge;
+    stable_sort(sisi.begin(), sisi.end(), [](const Edge& a, const Edge& b) {
+        return a.weight < b.weight;
+    });
+
+    for (int i = 0; i < JUMLAH_TITIK; i++) dsuParent[i] = i;
+
+    vector<Edge> mst;
+    for (size_t i = 0; i < sisi.size() && (int)mst.size() < JUMLAH_TITIK - 1; i++) {
+        if (dsuGabung(sisi[i].src, sisi[i].dest)) mst.push_back(sisi[i]);
+    }
+    return mst;
+}
+
+// Prim: mulai dari Titik 0, selalu tambahkan sisi terkecil yang menghubungkan ke titik baru.
+// Kompleksitas: O(E log V) dengan priority_queue
+vector<Edge> jalankanPrim(int mulai) {
+    vector<bool> masuk(JUMLAH_TITIK, false);
+    vector<Edge> mst;
+    // {bobot, titik_tujuan, titik_asal}
+    priority_queue<pair<int, pair<int, int>>,
+                   vector<pair<int, pair<int, int>>>,
+                   greater<pair<int, pair<int, int>>>> pq;
+
+    masuk[mulai] = true;
+    for (size_t i = 0; i < adjList[mulai].size(); i++) {
+        pq.push({adjList[mulai][i].second, {adjList[mulai][i].first, mulai}});
+    }
+
+    while (!pq.empty() && (int)mst.size() < JUMLAH_TITIK - 1) {
+        int w = pq.top().first;
+        int v = pq.top().second.first;
+        int u = pq.top().second.second;
+        pq.pop();
+
+        if (masuk[v]) continue;
+        masuk[v] = true;
+        mst.push_back({u, v, w});
+
+        for (size_t i = 0; i < adjList[v].size(); i++) {
+            int x = adjList[v][i].first;
+            if (!masuk[x]) pq.push({adjList[v][i].second, {x, v}});
+        }
+    }
+    return mst;
+}
+
+int totalBobot(const vector<Edge>& e) {
+    int t = 0;
+    for (size_t i = 0; i < e.size(); i++) t += e[i].weight;
+    return t;
 }
 
 void menuShuttleMST() {
     cetakHeader("FITUR 7: JALUR SHUTTLE BUS MINIMUM (MINIMUM SPANNING TREE)");
-    cout << "[TODO - Anggota 5] Hitung Minimum Spanning Tree untuk Titik 0 - 9.\n";
+    cout << "Menghubungkan seluruh titik wisata (Titik 0 - 9) dengan total jarak seminimal mungkin.\n\n";
+    cout << "1. Algoritma Kruskal\n";
+    cout << "2. Algoritma Prim (mulai dari Titik 0)\n";
+    cout << "3. Bandingkan Kruskal & Prim\n";
+    int pilihan = inputInt("Pilih (1-3): ", 1, 3);
+
+    vector<Edge> mstKruskal, mstPrim;
+    if (pilihan == 1 || pilihan == 3) {
+        mstKruskal = jalankanKruskal();
+        tampilkanHasilMST("Kruskal - urutkan sisi, tolak sisi yang membentuk siklus", mstKruskal);
+    }
+    if (pilihan == 2 || pilihan == 3) {
+        mstPrim = jalankanPrim(0);
+        tampilkanHasilMST("Prim - tumbuhkan pohon dari Titik 0", mstPrim);
+    }
+    if (pilihan == 3) {
+        int k = totalBobot(mstKruskal);
+        int p = totalBobot(mstPrim);
+        cout << "\nPerbandingan total jarak: Kruskal = " << k << " km, Prim = " << p << " km -> "
+             << (k == p ? "SAMA (keduanya menghasilkan bobot MST yang optimal)" : "BERBEDA") << "\n";
+    }
 }
 
 
